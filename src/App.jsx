@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import AuthModal from "./components/AuthModal";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
 import CardDestaque from "./components/CardDestaque";
@@ -8,11 +9,11 @@ import SuporteCelesteSection from "./components/SuporteCelesteSection";
 import PedidosSection from "./components/PedidosSection";
 import Footer from "./components/Footer";
 import { EQUIPE, PRODUTOS } from "./data/dadosHelpTec";
+import { supabase } from "./lib/supabaseClient";
 
 const STORAGE_KEYS = {
   carrinho: "helptec:carrinho",
   pedidos: "helptec:pedidos-demo",
-  perfil: "helptec:perfil-demo",
 };
 
 function lerLista(chave, validarItem) {
@@ -55,21 +56,14 @@ function pedidoValido(pedido) {
   );
 }
 
-function lerPerfil() {
-  try {
-    const salvo = window.localStorage.getItem(STORAGE_KEYS.perfil);
-    if (!salvo) return null;
-
-    const perfil = JSON.parse(salvo);
-    return perfil && typeof perfil.nome === "string" ? perfil : null;
-  } catch (erro) {
-    console.error("Não foi possível carregar o perfil local.", erro);
-    return null;
-  }
-}
-
 function formatarPreco(valor) {
   return `R$ ${valor.toFixed(2).replace(".", ",")}`;
+}
+
+function mensagemErro(erro) {
+  return erro instanceof Error
+    ? erro.message
+    : "Ocorreu um erro inesperado. Tente novamente.";
 }
 
 export default function App() {
@@ -80,17 +74,18 @@ export default function App() {
   const [pedidos, setPedidos] = useState(() =>
     lerLista(STORAGE_KEYS.pedidos, pedidoValido),
   );
-  const [perfil, setPerfil] = useState(lerPerfil);
+  const [usuario, setUsuario] = useState(null);
+  const [papelUsuario, setPapelUsuario] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authError, setAuthError] = useState("");
   const [modalCarrinhoAberto, setModalCarrinhoAberto] = useState(false);
-  const [modalPerfilAberto, setModalPerfilAberto] = useState(false);
-  const [nomePerfil, setNomePerfil] = useState(() => lerPerfil()?.nome ?? "");
+  const [modalAuthAberto, setModalAuthAberto] = useState(false);
   const [erroPersistencia, setErroPersistencia] = useState("");
 
   useEffect(() => {
     const dados = [
       [STORAGE_KEYS.carrinho, carrinho],
       [STORAGE_KEYS.pedidos, pedidos],
-      [STORAGE_KEYS.perfil, perfil],
     ];
     const falhas = [];
 
@@ -112,7 +107,103 @@ export default function App() {
         ? "O navegador não conseguiu salvar alguns dados localmente. Suas alterações podem não permanecer após fechar a página."
         : "",
     );
-  }, [carrinho, pedidos, perfil]);
+  }, [carrinho, pedidos]);
+
+  useEffect(() => {
+    if (!supabase) {
+      setAuthLoading(false);
+      return undefined;
+    }
+
+    let ativo = true;
+
+    const aplicarSessao = async (sessao) => {
+      if (!ativo) return;
+
+      if (!sessao) {
+        setUsuario(null);
+        setPapelUsuario(null);
+        setAuthError("");
+        setAuthLoading(false);
+        return;
+      }
+
+      setUsuario(sessao.user);
+      setAuthLoading(true);
+
+      try {
+        const { data, error } = await supabase
+          .from("helptec_user_roles")
+          .select("role")
+          .eq("user_id", sessao.user.id)
+          .maybeSingle();
+
+        if (!ativo) return;
+
+        if (error) {
+          setPapelUsuario(null);
+          setAuthError(`Não foi possível verificar o acesso: ${error.message}`);
+        } else {
+          setPapelUsuario(data?.role ?? null);
+          setAuthError(
+            data
+              ? ""
+              : "Esta conta ainda não recebeu acesso de funcionário ou dono.",
+          );
+        }
+      } catch (error) {
+        if (!ativo) return;
+        setPapelUsuario(null);
+        setAuthError(
+          `Não foi possível verificar o acesso: ${mensagemErro(error)}`,
+        );
+      } finally {
+        if (ativo) setAuthLoading(false);
+      }
+    };
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((evento, sessao) => {
+      if (evento === "INITIAL_SESSION") return;
+      if (!sessao) {
+        void aplicarSessao(null);
+        return;
+      }
+
+      window.setTimeout(() => {
+        void aplicarSessao(sessao);
+      }, 0);
+    });
+
+    const carregarSessao = async () => {
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        if (!ativo) return;
+
+        if (error) {
+          setAuthError(`Não foi possível carregar a sessão: ${error.message}`);
+          setAuthLoading(false);
+          return;
+        }
+
+        await aplicarSessao(data.session);
+      } catch (error) {
+        if (!ativo) return;
+        setAuthError(
+          `Não foi possível carregar a sessão: ${mensagemErro(error)}`,
+        );
+        setAuthLoading(false);
+      }
+    };
+
+    void carregarSessao();
+
+    return () => {
+      ativo = false;
+      subscription.unsubscribe();
+    };
+  }, []);
 
   const adicionarAoCarrinho = (produto) => {
     setCarrinho((itens) => [
@@ -143,13 +234,30 @@ export default function App() {
     setAbaAtiva("pedidos");
   };
 
-  const salvarPerfilDemo = (evento) => {
-    evento.preventDefault();
-    const nome = nomePerfil.trim();
-    if (!nome) return;
+  const autenticarUsuario = (novoUsuario, papel) => {
+    setUsuario(novoUsuario);
+    setPapelUsuario(papel);
+    setAuthError("");
+  };
 
-    setPerfil({ nome });
-    setModalPerfilAberto(false);
+  const sairDaConta = async () => {
+    if (!supabase) return;
+    setAuthLoading(true);
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        setAuthError(`Não foi possível sair da conta: ${error.message}`);
+        setAuthLoading(false);
+        return;
+      }
+      setUsuario(null);
+      setPapelUsuario(null);
+      setAuthError("");
+      setAuthLoading(false);
+    } catch (error) {
+      setAuthError(`Não foi possível sair da conta: ${mensagemErro(error)}`);
+      setAuthLoading(false);
+    }
   };
 
   const destaques = [
@@ -175,15 +283,21 @@ export default function App() {
       <Navbar
         totalCarrinho={carrinho.length}
         totalPedidos={pedidos.length}
-        perfil={perfil}
+        usuario={usuario}
+        papelUsuario={papelUsuario}
+        authLoading={authLoading}
         onAbrirCarrinho={() => setModalCarrinhoAberto(true)}
-        onAbrirPerfil={() => {
-          setNomePerfil(perfil?.nome ?? "");
-          setModalPerfilAberto(true);
-        }}
+        onAbrirAuth={() => setModalAuthAberto(true)}
+        onSair={sairDaConta}
         onMudarAba={setAbaAtiva}
         abaAtiva={abaAtiva}
       />
+
+      {authError && (
+        <p className="auth-global-error" role="alert">
+          {authError}
+        </p>
+      )}
 
       <main className="container-principal">
         {abaAtiva === "inicio" && (
@@ -284,53 +398,11 @@ export default function App() {
         </div>
       )}
 
-      {modalPerfilAberto && (
-        <div className="fundo-modal aberto" role="dialog" aria-modal="true">
-          <section className="modal-conteudo card modal-perfil">
-            <button
-              type="button"
-              className="btn-fechar"
-              onClick={() => setModalPerfilAberto(false)}
-              aria-label="Fechar perfil"
-            >
-              X
-            </button>
-            <h2>Perfil de demonstração</h2>
-            <p className="texto-apoio">
-              Este nome fica salvo somente neste navegador. Não é uma conta nem
-              autenticação real.
-            </p>
-            <form onSubmit={salvarPerfilDemo}>
-              <label className="campo-grupo" htmlFor="nome-perfil-demo">
-                Nome para exibição
-                <input
-                  id="nome-perfil-demo"
-                  type="text"
-                  maxLength={60}
-                  value={nomePerfil}
-                  onChange={(evento) => setNomePerfil(evento.target.value)}
-                  required
-                />
-              </label>
-              <button type="submit" className="btn-primario">
-                Salvar neste navegador
-              </button>
-              {perfil && (
-                <button
-                  type="button"
-                  className="btn-remover"
-                  onClick={() => {
-                    setPerfil(null);
-                    setNomePerfil("");
-                    setModalPerfilAberto(false);
-                  }}
-                >
-                  Remover nome salvo
-                </button>
-              )}
-            </form>
-          </section>
-        </div>
+      {modalAuthAberto && (
+        <AuthModal
+          onClose={() => setModalAuthAberto(false)}
+          onAuthenticated={autenticarUsuario}
+        />
       )}
 
       <Footer />

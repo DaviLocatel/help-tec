@@ -352,6 +352,31 @@ select:focus {
   margin-top: 4px;
 }
 
+.auth-global-error,
+.auth-mensagem {
+  color: var(--cor-erro);
+  font-size: 13px;
+}
+
+.auth-global-error {
+  width: min(100% - 32px, 1360px);
+  margin: 12px auto 0;
+}
+
+.auth-mensagem {
+  margin-top: 12px;
+}
+
+.auth-mensagem-sucesso {
+  color: var(--cor-neon);
+}
+
+.auth-nota {
+  margin-top: 10px;
+  color: var(--cor-texto-suave);
+  font-size: 13px;
+}
+
 .aviso-sucesso {
   color: var(--cor-neon);
   font-size: 14px;
@@ -574,6 +599,83 @@ select:focus {
   width: 100%;
   max-width: 420px;
   position: relative;
+}
+
+.auth-modal {
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.auth-modos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.auth-modo {
+  background: transparent;
+  border: 1px solid var(--cor-borda);
+  border-radius: 8px;
+  color: var(--cor-texto-suave);
+  cursor: pointer;
+  padding: 9px;
+}
+
+.auth-modo.ativo {
+  background-color: var(--cor-card);
+  border-color: var(--cor-neon);
+  color: var(--cor-neon);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.auth-form .campo-grupo {
+  margin-bottom: 0;
+}
+
+.auth-papeis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.btn-auth-papel {
+  background-color: #7c3aed;
+  border: 1px solid #8b5cf6;
+  border-radius: 8px;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  padding: 11px 12px;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.btn-auth-papel:hover:not(:disabled) {
+  background-color: #6d28d9;
+  transform: translateY(-1px);
+}
+
+.btn-auth-papel:disabled,
+.auth-form .btn-primario:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.auth-config-message {
+  border: 1px solid var(--cor-alerta);
+  border-radius: 8px;
+  color: var(--cor-alerta);
+  font-size: 13px;
+  margin-bottom: 12px;
+  padding: 10px;
 }
 
 .btn-fechar {

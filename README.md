@@ -18,7 +18,16 @@ A versão em HTML puro funcionou perfeitamente no GitHub Pages porque os arquivo
 
 ## Limites do protótipo
 
-Os dados do catálogo estão no código. Carrinho, perfil e pedidos ficam apenas no `localStorage` do navegador. Não há autenticação real, servidor, estoque sincronizado, atendimento ao vivo, pagamento ou emissão de nota fiscal. A Celeste usa respostas locais predefinidas; não é um modelo de IA conectado.
+Os dados do catálogo estão no código. Carrinho e pedidos de teste ficam apenas no `localStorage` do navegador. A autenticação usa Supabase quando as variáveis e a tabela de papéis estão configuradas; ela não conecta pagamentos, estoque, atendimento ao vivo ou emissão fiscal. A Celeste usa respostas locais predefinidas; não é um modelo de IA conectado.
+
+## Autenticação Supabase
+
+1. Copie `.env.example` para `.env.local` e preencha `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` com os valores públicos do projeto Supabase. Nunca coloque uma chave `service_role` no frontend.
+2. Execute `supabase/setup-auth.sql` no SQL Editor do Supabase.
+3. Crie uma conta no site. Depois, atribua `employee` ou `owner` à conta pelo SQL Editor usando o exemplo comentado no arquivo SQL. O usuário não pode escolher nem conceder o próprio papel.
+4. Configure as mesmas variáveis `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` em Vercel → Settings → Environment Variables e faça um novo deploy.
+
+O acesso de funcionário/dono só é liberado após o Supabase confirmar o papel do usuário. Sem as variáveis de ambiente e a tabela/política configuradas, o formulário informa que a autenticação está indisponível.
 
 ## Executar localmente
 

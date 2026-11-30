@@ -3,13 +3,28 @@ import { useState } from "react";
 export default function Navbar({
   totalCarrinho,
   totalPedidos,
-  perfil,
+  usuario,
+  papelUsuario,
+  authLoading,
   onAbrirCarrinho,
-  onAbrirPerfil,
+  onAbrirAuth,
+  onSair,
   onMudarAba,
   abaAtiva,
 }) {
   const [menuAberto, setMenuAberto] = useState(false);
+  const nomeUsuario =
+    usuario?.user_metadata?.full_name ||
+    usuario?.email;
+  const statusUsuario = authLoading
+    ? "Verificando acesso"
+    : papelUsuario === "owner"
+      ? "Dono"
+      : papelUsuario === "employee"
+        ? "Funcionário"
+        : usuario
+          ? "Acesso não atribuído"
+          : "Visitante";
 
   const navegar = (evento, aba) => {
     evento.preventDefault();
@@ -100,15 +115,24 @@ export default function Navbar({
           <div className="painel-usuario-nav">
             <img src="/davi.png" alt="Avatar do Usuário" className="avatar-mini" />
             <div className="info-usuario-nav">
-              <span className="nome-usuario-nav">
-                {perfil?.nome || "Visitante"}
-              </span>
-              {perfil && (
-                <span className="status-usuario-nav">Visitante</span>
+              {usuario ? (
+                <>
+                  <span className="nome-usuario-nav">{nomeUsuario}</span>
+                  <span className="status-usuario-nav">{statusUsuario}</span>
+                </>
+              ) : (
+                <span className="nome-usuario-nav">
+                  {authLoading ? "Verificando..." : "Visitante"}
+                </span>
               )}
             </div>
-            <button type="button" className="btn-entrar" onClick={onAbrirPerfil}>
-              Faça login
+            <button
+              type="button"
+              className="btn-entrar"
+              onClick={usuario ? onSair : onAbrirAuth}
+              disabled={authLoading}
+            >
+              {usuario ? "Sair" : "Faça login"}
             </button>
           </div>
         </div>
