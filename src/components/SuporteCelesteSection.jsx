@@ -3,7 +3,10 @@ import { useState } from "react";
 const perguntasRapidas = [
   "Quais produtos estão no catálogo?",
   "Qual é o preço do headset?",
+  "Como faço login?",
   "Como funciona a garantia?",
+  "Como faço um pagamento?",
+  "Como emito uma nota fiscal?",
   "Quero falar com um atendente.",
 ];
 
@@ -20,29 +23,51 @@ function responderCeleste(pergunta, produtos) {
     texto.includes(normalizar(item.nome).split(" ")[0]),
   );
 
-  if (produto && (texto.includes("preco") || texto.includes("valor"))) {
-    return `${produto.nome}: R$ ${produto.preco.toFixed(2).replace(".", ",")}. Os valores são demonstrativos e não representam uma oferta de compra.`;
-  }
-
   if (
     texto.includes("catalogo") ||
     texto.includes("estoque") ||
     texto.includes("produtos")
   ) {
-    return produtos
-      .map(
-        (item) =>
-          `${item.nome} — R$ ${item.preco.toFixed(2).replace(".", ",")}`,
-      )
+    const lista = produtos
+      .map((item) => `${item.nome} — R$ ${item.preco.toFixed(2).replace(".", ",")}`)
       .join("\n");
+    return `Catálogo e preços demonstrativos (não são ofertas):\n${lista}`;
   }
 
   if (texto.includes("garantia") || texto.includes("defeito")) {
-    return "As condições de garantia não estão configuradas neste protótipo. Consulte a loja responsável antes de qualquer compra.";
+    return "As condições reais de garantia não estão configuradas. A consulta de pedidos e políticas da loja exige um backend real.";
   }
 
-  if (texto.includes("entrega") || texto.includes("frete") || texto.includes("prazo")) {
+  if (
+    texto.includes("entrega") ||
+    texto.includes("frete") ||
+    texto.includes("prazo") ||
+    texto.includes("rastreio") ||
+    texto.includes("pedido")
+  ) {
     return "Este protótipo não consulta frete nem rastreia entregas. Essas funções precisam de um servidor e de dados da transportadora.";
+  }
+
+  if (texto.includes("login") || texto.includes("conta") || texto.includes("senha")) {
+    return "O perfil desta página é apenas local e demonstrativo. Login real, contas e proteção de dados exigem autenticação em um backend.";
+  }
+
+  if (
+    texto.includes("pagamento") ||
+    texto.includes("pagar") ||
+    texto.includes("pix") ||
+    texto.includes("cartao") ||
+    texto.includes("boleto")
+  ) {
+    return "Esta vitrine não processa pagamentos. Cobranças reais exigem backend e integração segura com um provedor de pagamentos.";
+  }
+
+  if (
+    texto.includes("nota fiscal") ||
+    texto.includes("danfe") ||
+    texto.includes("fiscal")
+  ) {
+    return "Nenhuma nota fiscal é emitida por este protótipo. Emissão fiscal real exige backend e integração com um serviço autorizado.";
   }
 
   if (
@@ -50,7 +75,11 @@ function responderCeleste(pergunta, produtos) {
     texto.includes("humano") ||
     texto.includes("pessoa")
   ) {
-    return "O atendimento ao vivo ainda não está conectado. Esta demonstração responde localmente no navegador.";
+    return "O atendimento humano ao vivo não está conectado. Ele exige um backend real; esta demonstração responde localmente no navegador.";
+  }
+
+  if (produto) {
+    return `${produto.nome}: ${produto.descricao} Preço demonstrativo: R$ ${produto.preco.toFixed(2).replace(".", ",")}.`;
   }
 
   if (texto.includes("preco") || texto.includes("valor")) {
@@ -95,11 +124,11 @@ export default function SuporteCelesteSection({ produtos }) {
   return (
     <section className="secao-suporte" id="suporte">
       <header className="topo-pagina">
-        <span className="tag-destaque">Assistente demonstrativa</span>
+        <span className="tag-destaque">Respostas locais, sem backend</span>
         <h1>Celeste IA &amp; Suporte</h1>
         <p>
-          Tire dúvidas sobre o catálogo. As respostas são locais; este protótipo
-          não conecta a um servidor nem a um atendente em tempo real.
+          A Celeste usa respostas predefinidas no navegador; não é uma IA em
+          nuvem nem conecta a um servidor ou atendente em tempo real.
         </p>
       </header>
 

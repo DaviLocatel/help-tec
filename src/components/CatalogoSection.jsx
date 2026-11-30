@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 export default function CatalogoSection({ produtos, onAdicionar }) {
   const [busca, setBusca] = useState("");
   const [categoria, setCategoria] = useState("Todas");
+  const [avisoId, setAvisoId] = useState(null);
 
   const categorias = useMemo(
     () => ["Todas", ...new Set(produtos.map((produto) => produto.categoria))],
@@ -25,6 +26,12 @@ export default function CatalogoSection({ produtos, onAdicionar }) {
       textoBusca.includes(termo)
     );
   });
+
+  const adicionarProduto = (produto) => {
+    onAdicionar(produto);
+    setAvisoId(produto.id);
+    window.setTimeout(() => setAvisoId(null), 1500);
+  };
 
   return (
     <section className="secao-catalogo" id="catalogo">
@@ -72,7 +79,7 @@ export default function CatalogoSection({ produtos, onAdicionar }) {
       {produtosFiltrados.length > 0 ? (
         <div className="grade-cards grade-produtos">
           {produtosFiltrados.map((produto) => (
-          <article className="card card-produto" key={produto.id}>
+            <article className="card card-produto" key={produto.id}>
               <img
                 src={produto.imagem}
                 alt={produto.nome}
@@ -80,7 +87,7 @@ export default function CatalogoSection({ produtos, onAdicionar }) {
                 loading="lazy"
                 onError={(evento) => {
                   evento.currentTarget.onerror = null;
-                  evento.currentTarget.src = "/hp.png";
+                  evento.currentTarget.src = produto.fallback || "/hp.png";
                 }}
               />
               <span className="tag-destaque">{produto.categoria}</span>
@@ -92,9 +99,12 @@ export default function CatalogoSection({ produtos, onAdicionar }) {
               <button
                 type="button"
                 className="btn-primario"
-                onClick={() => onAdicionar(produto)}
+                onClick={() => adicionarProduto(produto)}
+                aria-live="polite"
               >
-                Adicionar ao carrinho
+                {avisoId === produto.id
+                  ? "Adicionado ao carrinho!"
+                  : "Adicionar ao carrinho"}
               </button>
             </article>
           ))}

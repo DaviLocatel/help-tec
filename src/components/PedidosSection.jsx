@@ -5,8 +5,8 @@ export default function PedidosSection({ pedidos }) {
         <span className="tag-destaque">Demonstração local</span>
         <h1>Meus Pedidos</h1>
         <p>
-          Os pedidos ficam salvos apenas neste navegador. Não há pagamento,
-          emissão fiscal ou processamento real.
+          Os pedidos ficam salvos apenas neste navegador. Login, pagamento real,
+          emissão fiscal e processamento de pedidos exigem um backend.
         </p>
       </header>
 

@@ -25,6 +25,11 @@ export default function EquipeSection({ membros }) {
             <h2>{membro.nome}</h2>
             <span className="tag-destaque">{membro.cargo}</span>
             <p>{membro.descricao}</p>
+            {membro.email && (
+              <a className="email-equipe" href={`mailto:${membro.email}`}>
+                {membro.email}
+              </a>
+            )}
           </article>
         ))}
       </div>

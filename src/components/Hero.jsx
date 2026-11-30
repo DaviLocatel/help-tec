@@ -8,10 +8,10 @@ export default function Hero({ onIrPara }) {
     <section className="hero" id="inicio">
       <div className="hero-texto">
         <span className="tag-destaque">Bem-vindo</span>
-        <h1>Bem-vindo à Help-Tec</h1>
+        <h1>Tecnologia de Alta Performance &amp; Suporte Demonstrativo</h1>
         <p>
-          Conheça nossos produtos de tecnologia, a equipe Help-Tec e a assistente
-          demonstrativa Celeste.
+          Explore o catálogo de hardware, conheça a equipe e tire dúvidas locais
+          com a Celeste demonstrativa.
         </p>
         <div className="acoes-linha">
           <a
