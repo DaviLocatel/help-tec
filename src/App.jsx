@@ -1,55 +1,118 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
 import CardDestaque from "./components/CardDestaque";
 import CatalogoSection from "./components/CatalogoSection";
 import EquipeSection from "./components/EquipeSection";
+import SuporteCelesteSection from "./components/SuporteCelesteSection";
+import PedidosSection from "./components/PedidosSection";
 import Footer from "./components/Footer";
+import { EQUIPE, PRODUTOS } from "./data/dadosHelpTec";
+
+const STORAGE_KEYS = {
+  carrinho: "helptec:carrinho",
+  pedidos: "helptec:pedidos-demo",
+  perfil: "helptec:perfil-demo",
+};
+
+function lerLista(chave, validarItem) {
+  try {
+    const salvo = window.localStorage.getItem(chave);
+    if (!salvo) return [];
+
+    const dados = JSON.parse(salvo);
+    if (!Array.isArray(dados)) {
+      throw new TypeError(`O valor salvo em ${chave} não é uma lista.`);
+    }
+
+    return dados.filter(validarItem);
+  } catch (erro) {
+    console.error(`Não foi possível carregar ${chave} do navegador.`, erro);
+    return [];
+  }
+}
+
+function itemDeCarrinhoValido(item) {
+  return (
+    item !== null &&
+    typeof item === "object" &&
+    typeof item.uid === "string" &&
+    Number.isInteger(item.id) &&
+    typeof item.nome === "string" &&
+    Number.isFinite(item.preco)
+  );
+}
+
+function pedidoValido(pedido) {
+  return (
+    pedido !== null &&
+    typeof pedido === "object" &&
+    Number.isInteger(pedido.id) &&
+    typeof pedido.data === "string" &&
+    Array.isArray(pedido.itens) &&
+    pedido.itens.every(itemDeCarrinhoValido) &&
+    Number.isFinite(pedido.total)
+  );
+}
+
+function lerPerfil() {
+  try {
+    const salvo = window.localStorage.getItem(STORAGE_KEYS.perfil);
+    if (!salvo) return null;
+
+    const perfil = JSON.parse(salvo);
+    return perfil && typeof perfil.nome === "string" ? perfil : null;
+  } catch (erro) {
+    console.error("Não foi possível carregar o perfil local.", erro);
+    return null;
+  }
+}
+
+function formatarPreco(valor) {
+  return `R$ ${valor.toFixed(2).replace(".", ",")}`;
+}
 
 export default function App() {
   const [abaAtiva, setAbaAtiva] = useState("inicio");
-  const [carrinho, setCarrinho] = useState([]);
+  const [carrinho, setCarrinho] = useState(() =>
+    lerLista(STORAGE_KEYS.carrinho, itemDeCarrinhoValido),
+  );
+  const [pedidos, setPedidos] = useState(() =>
+    lerLista(STORAGE_KEYS.pedidos, pedidoValido),
+  );
+  const [perfil, setPerfil] = useState(lerPerfil);
   const [modalCarrinhoAberto, setModalCarrinhoAberto] = useState(false);
-  const [modalLoginAberto, setModalLoginAberto] = useState(false);
+  const [modalPerfilAberto, setModalPerfilAberto] = useState(false);
+  const [nomePerfil, setNomePerfil] = useState(() => lerPerfil()?.nome ?? "");
+  const [erroPersistencia, setErroPersistencia] = useState("");
 
-  const destaques = [
-    {
-      id: 1,
-      titulo: "Inovação Contínua",
-      texto: "Utilizamos tecnologias modernas e metodologias ágeis para entregar projetos de alta qualidade.",
-    },
-    {
-      id: 2,
-      titulo: "Qualidade Garantida",
-      texto: "Unimos hardware de excelência com as melhores práticas de programação e semântica web.",
-    },
-    {
-      id: 3,
-      titulo: "Foco no Cliente",
-      texto: "Atendimento personalizado e soluções sob medida para impulsionar seus resultados digitais.",
-    },
-  ];
+  useEffect(() => {
+    const dados = [
+      [STORAGE_KEYS.carrinho, carrinho],
+      [STORAGE_KEYS.pedidos, pedidos],
+      [STORAGE_KEYS.perfil, perfil],
+    ];
+    const falhas = [];
 
-  const produtos = [
-    { id: 1, nome: "Gabinete Gamer HT-100", preco: 459.9 },
-    { id: 2, nome: "Headset Surround Pro", preco: 289.0 },
-    { id: 3, nome: "Cadeira Ergonômica Mesh", preco: 1190.0 },
-  ];
+    for (const [chave, valor] of dados) {
+      try {
+        if (valor === null) {
+          window.localStorage.removeItem(chave);
+        } else {
+          window.localStorage.setItem(chave, JSON.stringify(valor));
+        }
+      } catch (erro) {
+        console.error(`Não foi possível salvar ${chave} no navegador.`, erro);
+        falhas.push(chave);
+      }
+    }
 
-  const membrosEquipe = [
-    {
-      id: 1,
-      nome: "Davi Locatel",
-      cargo: "Desenvolvedor Full-Stack",
-      descricao: "Arquitetura Front-End e integração React.",
-    },
-    {
-      id: 2,
-      nome: "Equipe Help-Tec",
-      cargo: "Engenharia de Sistemas",
-      descricao: "Desenvolvimento web e suporte técnico especializado.",
-    },
-  ];
+    setErroPersistencia(
+      falhas.length
+        ? "O navegador não conseguiu salvar alguns dados localmente. Suas alterações podem não permanecer após fechar a página."
+        : "",
+    );
+  }, [carrinho, pedidos, perfil]);
 
   const adicionarAoCarrinho = (produto) => {
     setCarrinho((itens) => [
@@ -63,14 +126,61 @@ export default function App() {
   };
 
   const totalCarrinho = carrinho.reduce((total, item) => total + item.preco, 0);
-  const formatarPreco = (valor) => `R$ ${valor.toFixed(2).replace(".", ",")}`;
+
+  const finalizarPedidoDemo = () => {
+    if (carrinho.length === 0) return;
+
+    const pedido = {
+      id: Date.now(),
+      data: new Date().toLocaleString("pt-BR"),
+      itens: carrinho,
+      total: totalCarrinho,
+    };
+
+    setPedidos((atuais) => [pedido, ...atuais]);
+    setCarrinho([]);
+    setModalCarrinhoAberto(false);
+    setAbaAtiva("pedidos");
+  };
+
+  const salvarPerfilDemo = (evento) => {
+    evento.preventDefault();
+    const nome = nomePerfil.trim();
+    if (!nome) return;
+
+    setPerfil({ nome });
+    setModalPerfilAberto(false);
+  };
+
+  const destaques = [
+    {
+      id: 1,
+      titulo: "Catálogo de tecnologia",
+      texto: "Explore produtos demonstrativos com busca, categorias e preços.",
+    },
+    {
+      id: 2,
+      titulo: "Equipe Help-Tec",
+      texto: "Conheça os integrantes e as áreas de atuação do projeto.",
+    },
+    {
+      id: 3,
+      titulo: "Celeste, assistente demonstrativa",
+      texto: "Consulte o catálogo e tire dúvidas sobre o protótipo.",
+    },
+  ];
 
   return (
     <>
       <Navbar
         totalCarrinho={carrinho.length}
+        totalPedidos={pedidos.length}
+        perfil={perfil}
         onAbrirCarrinho={() => setModalCarrinhoAberto(true)}
-        onAbrirUsuario={() => setModalLoginAberto(true)}
+        onAbrirPerfil={() => {
+          setNomePerfil(perfil?.nome ?? "");
+          setModalPerfilAberto(true);
+        }}
         onMudarAba={setAbaAtiva}
         abaAtiva={abaAtiva}
       />
@@ -92,28 +202,30 @@ export default function App() {
         )}
 
         {abaAtiva === "catalogo" && (
-          <CatalogoSection produtos={produtos} onAdicionar={adicionarAoCarrinho} />
+          <CatalogoSection
+            produtos={PRODUTOS}
+            onAdicionar={adicionarAoCarrinho}
+          />
         )}
 
-        {abaAtiva === "equipe" && (
-          <EquipeSection membros={membrosEquipe} />
-        )}
+        {abaAtiva === "equipe" && <EquipeSection membros={EQUIPE} />}
 
         {abaAtiva === "suporte" && (
-          <section className="card" id="suporte">
-            <span className="tag-destaque">Central de Ajuda</span>
-            <h1>Suporte Help-Tec</h1>
-            <p>
-              Entre em contato com nossa equipe técnica para dúvidas sobre
-              pedidos ou montagem de hardware.
-            </p>
-          </section>
+          <SuporteCelesteSection produtos={PRODUTOS} />
         )}
+
+        {abaAtiva === "pedidos" && <PedidosSection pedidos={pedidos} />}
       </main>
+
+      {erroPersistencia && (
+        <p className="aviso-persistencia" role="alert">
+          {erroPersistencia}
+        </p>
+      )}
 
       {modalCarrinhoAberto && (
         <div className="fundo-modal aberto" role="dialog" aria-modal="true">
-          <div className="modal-conteudo card form-centralizado-largo">
+          <section className="modal-conteudo card form-centralizado-largo modal-carrinho">
             <button
               type="button"
               className="btn-fechar"
@@ -122,48 +234,38 @@ export default function App() {
             >
               X
             </button>
-            <h2>🛒 Seu Carrinho</h2>
+            <h2>Seu carrinho</h2>
+            <p className="texto-apoio">
+              Simulação local: nenhum pagamento será realizado.
+            </p>
 
             {carrinho.length === 0 ? (
-              <p className="texto-apoio">Seu carrinho está vazio no momento.</p>
+              <p>Seu carrinho está vazio.</p>
             ) : (
               <>
-                <div className="tabela-container">
-                  <table className="tabela-carrinho">
-                    <thead>
-                      <tr>
-                        <th>Produto</th>
-                        <th>Preço</th>
-                        <th>Ação</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {carrinho.map((item) => (
-                        <tr key={item.uid}>
-                          <td>{item.nome}</td>
-                          <td>{formatarPreco(item.preco)}</td>
-                          <td>
-                            <button
-                              type="button"
-                              className="btn-remover-carrinho"
-                              onClick={() => removerDoCarrinho(item.uid)}
-                            >
-                              Remover
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <ul className="itens-carrinho">
+                  {carrinho.map((item) => (
+                    <li key={item.uid}>
+                      <span>{item.nome}</span>
+                      <strong>{formatarPreco(item.preco)}</strong>
+                      <button
+                        type="button"
+                        className="btn-remover"
+                        onClick={() => removerDoCarrinho(item.uid)}
+                      >
+                        Remover
+                      </button>
+                    </li>
+                  ))}
+                </ul>
 
-                <div className="carrinho-total">
-                  Total: <span>{formatarPreco(totalCarrinho)}</span>
-                </div>
-                <div className="acoes-direita">
+                <p className="preco-card">
+                  Total demonstrativo: {formatarPreco(totalCarrinho)}
+                </p>
+                <div className="acoes-carrinho">
                   <button
                     type="button"
-                    className="btn-remover"
+                    className="btn-carrinho"
                     onClick={() => setCarrinho([])}
                   >
                     Esvaziar
@@ -171,63 +273,63 @@ export default function App() {
                   <button
                     type="button"
                     className="btn-primario"
-                    style={{ width: "auto" }}
-                    onClick={() => {
-                      setCarrinho([]);
-                      setModalCarrinhoAberto(false);
-                    }}
+                    onClick={finalizarPedidoDemo}
                   >
-                    Finalizar Pedido
+                    Registrar pedido de teste
                   </button>
                 </div>
               </>
             )}
-          </div>
+          </section>
         </div>
       )}
 
-      {modalLoginAberto && (
+      {modalPerfilAberto && (
         <div className="fundo-modal aberto" role="dialog" aria-modal="true">
-          <div className="modal-conteudo card">
+          <section className="modal-conteudo card modal-perfil">
             <button
               type="button"
               className="btn-fechar"
-              onClick={() => setModalLoginAberto(false)}
-              aria-label="Fechar login"
+              onClick={() => setModalPerfilAberto(false)}
+              aria-label="Fechar perfil"
             >
               X
             </button>
-            <h2>Acesso Help-Tec</h2>
+            <h2>Perfil de demonstração</h2>
             <p className="texto-apoio">
-              Contas @helptec.com.br ativam o painel de desenvolvedor.
+              Este nome fica salvo somente neste navegador. Não é uma conta nem
+              autenticação real.
             </p>
-            <form
-              onSubmit={(evento) => {
-                evento.preventDefault();
-                setModalLoginAberto(false);
-              }}
-            >
-              <div className="campo-grupo">
-                <label htmlFor="modal-login-email">E-mail</label>
+            <form onSubmit={salvarPerfilDemo}>
+              <label className="campo-grupo" htmlFor="nome-perfil-demo">
+                Nome para exibição
                 <input
-                  type="email"
-                  id="modal-login-email"
-                  placeholder="nome@email.com"
+                  id="nome-perfil-demo"
+                  type="text"
+                  maxLength={60}
+                  value={nomePerfil}
+                  onChange={(evento) => setNomePerfil(evento.target.value)}
+                  required
                 />
-              </div>
-              <div className="campo-grupo">
-                <label htmlFor="modal-login-senha">Senha</label>
-                <input
-                  type="password"
-                  id="modal-login-senha"
-                  placeholder="Mínimo 6 caracteres"
-                />
-              </div>
+              </label>
               <button type="submit" className="btn-primario">
-                Entrar
+                Salvar neste navegador
               </button>
+              {perfil && (
+                <button
+                  type="button"
+                  className="btn-remover"
+                  onClick={() => {
+                    setPerfil(null);
+                    setNomePerfil("");
+                    setModalPerfilAberto(false);
+                  }}
+                >
+                  Remover nome salvo
+                </button>
+              )}
             </form>
-          </div>
+          </section>
         </div>
       )}
 

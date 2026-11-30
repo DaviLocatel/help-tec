@@ -1,29 +1,109 @@
+import { useMemo, useState } from "react";
+
 export default function CatalogoSection({ produtos, onAdicionar }) {
+  const [busca, setBusca] = useState("");
+  const [categoria, setCategoria] = useState("Todas");
+
+  const categorias = useMemo(
+    () => ["Todas", ...new Set(produtos.map((produto) => produto.categoria))],
+    [produtos],
+  );
+
+  const produtosFiltrados = produtos.filter((produto) => {
+    const textoBusca = `${produto.nome} ${produto.categoria} ${produto.descricao}`
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
+    const termo = busca
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+
+    return (
+      (categoria === "Todas" || produto.categoria === categoria) &&
+      textoBusca.includes(termo)
+    );
+  });
+
   return (
-    <section id="catalogo">
+    <section className="secao-catalogo" id="catalogo">
       <header className="topo-pagina">
         <span className="tag-destaque">Hardware &amp; Periféricos</span>
         <h1>Catálogo Help-Tec</h1>
-        <p>Selecione os componentes para adicionar ao seu carrinho.</p>
+        <p>
+          {produtos.length} produtos demonstrativos. Pesquise ou filtre por
+          categoria para encontrar um item.
+        </p>
       </header>
 
-      <div className="grade-cards" style={{ marginTop: "20px" }}>
-        {produtos.map((produto) => (
-          <article className="card card-produto" key={produto.id}>
-            <h3>{produto.nome}</h3>
-            <p className="preco-card">
-              R$ {produto.preco.toFixed(2).replace(".", ",")}
-            </p>
-            <button
-              type="button"
-              className="btn-primario"
-              onClick={() => onAdicionar(produto)}
-            >
-              + Adicionar ao Carrinho
-            </button>
-          </article>
-        ))}
+      <div className="filtros-barra filtros-catalogo">
+        <label className="sr-only" htmlFor="busca-catalogo">
+          Buscar produtos
+        </label>
+        <input
+          id="busca-catalogo"
+          className="input-busca"
+          type="search"
+          placeholder="Buscar por nome, categoria ou descrição..."
+          value={busca}
+          onChange={(evento) => setBusca(evento.target.value)}
+        />
+        <label className="sr-only" htmlFor="categoria-catalogo">
+          Filtrar por categoria
+        </label>
+        <select
+          id="categoria-catalogo"
+          className="input-busca"
+          value={categoria}
+          onChange={(evento) => setCategoria(evento.target.value)}
+        >
+          {categorias.map((item) => (
+            <option key={item} value={item}>
+              {item}
+            </option>
+          ))}
+        </select>
+        <span className="resultado-catalogo">
+          {produtosFiltrados.length} resultado(s)
+        </span>
       </div>
+
+      {produtosFiltrados.length > 0 ? (
+        <div className="grade-cards grade-produtos">
+          {produtosFiltrados.map((produto) => (
+          <article className="card card-produto" key={produto.id}>
+              <img
+                src={produto.imagem}
+                alt={produto.nome}
+                className="produto-imagem"
+                loading="lazy"
+                onError={(evento) => {
+                  evento.currentTarget.onerror = null;
+                  evento.currentTarget.src = "/hp.png";
+                }}
+              />
+              <span className="tag-destaque">{produto.categoria}</span>
+              <h2>{produto.nome}</h2>
+              <p>{produto.descricao}</p>
+              <p className="preco-card">
+                R$ {produto.preco.toFixed(2).replace(".", ",")}
+              </p>
+              <button
+                type="button"
+                className="btn-primario"
+                onClick={() => onAdicionar(produto)}
+              >
+                Adicionar ao carrinho
+              </button>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <p className="card estado-vazio">
+          Nenhum produto corresponde à busca. Tente outro termo ou categoria.
+        </p>
+      )}
     </section>
   );
 }

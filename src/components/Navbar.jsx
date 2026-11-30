@@ -2,8 +2,10 @@ import { useState } from "react";
 
 export default function Navbar({
   totalCarrinho,
+  totalPedidos,
+  perfil,
   onAbrirCarrinho,
-  onAbrirUsuario,
+  onAbrirPerfil,
   onMudarAba,
   abaAtiva,
 }) {
@@ -72,7 +74,16 @@ export default function Navbar({
                 className={abaAtiva === "suporte" ? "ativo" : ""}
                 onClick={(evento) => navegar(evento, "suporte")}
               >
-                Suporte
+                Celeste IA
+              </a>
+            </li>
+            <li>
+              <a
+                href="#pedidos"
+                className={abaAtiva === "pedidos" ? "ativo" : ""}
+                onClick={(evento) => navegar(evento, "pedidos")}
+              >
+                Pedidos ({totalPedidos})
               </a>
             </li>
             <li>
@@ -89,11 +100,13 @@ export default function Navbar({
           <div className="painel-usuario-nav">
             <img src="/davi.png" alt="Avatar do Usuário" className="avatar-mini" />
             <div className="info-usuario-nav">
-              <span className="nome-usuario-nav">Visitante</span>
-              <span className="status-usuario-nav">Modo Loja</span>
+              <span className="nome-usuario-nav">
+                {perfil?.nome || "Visitante"}
+              </span>
+              <span className="status-usuario-nav">Perfil local de demonstração</span>
             </div>
-            <button type="button" className="btn-entrar" onClick={onAbrirUsuario}>
-              Login
+            <button type="button" className="btn-entrar" onClick={onAbrirPerfil}>
+              Perfil demo
             </button>
           </div>
         </div>

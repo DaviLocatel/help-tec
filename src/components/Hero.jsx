@@ -10,8 +10,8 @@ export default function Hero({ onIrPara }) {
         <span className="tag-destaque">Bem-vindo</span>
         <h1>Bem-vindo à Help-Tec</h1>
         <p>
-          Somos focados em inovação e no desenvolvimento web de ponta,
-          criando sistemas modernos, eficientes e confiáveis para o seu negócio.
+          Conheça nossos produtos de tecnologia, a equipe Help-Tec e a assistente
+          demonstrativa Celeste.
         </p>
         <div className="acoes-linha">
           <a
@@ -27,6 +27,13 @@ export default function Hero({ onIrPara }) {
             onClick={(evento) => navegar(evento, "equipe")}
           >
             Conhecer Equipe
+          </a>
+          <a
+            href="#suporte"
+            className="btn-carrinho"
+            onClick={(evento) => navegar(evento, "suporte")}
+          >
+            Falar com a Celeste
           </a>
         </div>
       </div>

@@ -5,17 +5,26 @@ export default function EquipeSection({ membros }) {
         <span className="tag-destaque">Time Help-Tec</span>
         <h1>Nossa Equipe</h1>
         <p>
-          Profissionais dedicados a unir excelência em desenvolvimento de
-          sistemas e tecnologia avançada.
+          Conheça os integrantes e as áreas de atuação do projeto Help-Tec.
         </p>
       </header>
 
-      <div className="grade-cards" style={{ marginTop: "20px" }}>
+      <div className="grade-cards grade-equipe">
         {membros.map((membro) => (
-          <article className="card" key={membro.id}>
-            <h3>{membro.nome}</h3>
-            <strong>{membro.cargo}</strong>
-            <p style={{ marginTop: "8px" }}>{membro.descricao}</p>
+          <article className="card card-equipe" key={membro.id}>
+            <div
+              className="avatar-equipe"
+              aria-label={`Avatar de ${membro.nome}`}
+            >
+              {membro.avatar ? (
+                <img src={membro.avatar} alt="" loading="lazy" />
+              ) : (
+                membro.iniciais
+              )}
+            </div>
+            <h2>{membro.nome}</h2>
+            <span className="tag-destaque">{membro.cargo}</span>
+            <p>{membro.descricao}</p>
           </article>
         ))}
       </div>
