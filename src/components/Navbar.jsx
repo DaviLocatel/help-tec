@@ -103,10 +103,12 @@ export default function Navbar({
               <span className="nome-usuario-nav">
                 {perfil?.nome || "Visitante"}
               </span>
-              <span className="status-usuario-nav">Perfil local de demonstração</span>
+              {perfil && (
+                <span className="status-usuario-nav">Visitante</span>
+              )}
             </div>
             <button type="button" className="btn-entrar" onClick={onAbrirPerfil}>
-              Perfil demo
+              Faça login
             </button>
           </div>
         </div>
