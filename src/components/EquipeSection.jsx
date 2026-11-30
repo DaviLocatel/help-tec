@@ -2,11 +2,9 @@ export default function EquipeSection({ membros }) {
   return (
     <section id="equipe">
       <header className="topo-pagina">
-        <span className="tag-destaque">Time Help-Tec</span>
-        <h1>Nossa Equipe</h1>
-        <p>
-          Conheça os integrantes e as áreas de atuação do projeto Help-Tec.
-        </p>
+        <span className="tag-destaque">Projeto individual</span>
+        <h1>Desenvolvedor</h1>
+        <p>Conheça quem desenvolveu o projeto Help-Tec.</p>
       </header>
 
       <div className="grade-cards grade-equipe">
@@ -25,11 +23,6 @@ export default function EquipeSection({ membros }) {
             <h2>{membro.nome}</h2>
             <span className="tag-destaque">{membro.cargo}</span>
             <p>{membro.descricao}</p>
-            {membro.email && (
-              <a className="email-equipe" href={`mailto:${membro.email}`}>
-                {membro.email}
-              </a>
-            )}
           </article>
         ))}
       </div>

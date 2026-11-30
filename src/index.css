@@ -833,17 +833,6 @@ footer,
   object-fit: cover;
 }
 
-.email-equipe {
-  color: var(--cor-neon);
-  font-size: 13px;
-  overflow-wrap: anywhere;
-  text-decoration: none;
-}
-
-.email-equipe:hover {
-  text-decoration: underline;
-}
-
 .chat-grid {
   display: grid;
   grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.2fr);

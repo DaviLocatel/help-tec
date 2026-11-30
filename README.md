@@ -11,7 +11,7 @@ A versão em HTML puro funcionou perfeitamente no GitHub Pages porque os arquivo
 ## Funcionalidades
 
 - Catálogo demonstrativo com 12 produtos, imagens, busca e filtro por categoria.
-- Cards da equipe com nomes, funções e descrições.
+- Projeto individual desenvolvido por Davi Locatel.
 - Assistente Celeste com respostas locais sobre o catálogo e os limites do protótipo.
 - Carrinho, perfil de demonstração e pedidos de teste salvos no navegador.
 - Layout responsivo para celular e computador.

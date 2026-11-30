@@ -160,8 +160,8 @@ export default function App() {
     },
     {
       id: 2,
-      titulo: "Equipe Help-Tec",
-      texto: "Conheça os integrantes e as áreas de atuação do projeto.",
+      titulo: "Desenvolvido por Davi",
+      texto: "Projeto individual criado e desenvolvido por Davi Locatel.",
     },
     {
       id: 3,

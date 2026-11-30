@@ -10,8 +10,8 @@ export default function Hero({ onIrPara }) {
         <span className="tag-destaque">Bem-vindo</span>
         <h1>Tecnologia de Alta Performance &amp; Suporte Demonstrativo</h1>
         <p>
-          Explore o catálogo de hardware, conheça a equipe e tire dúvidas locais
-          com a Celeste demonstrativa.
+          Explore o catálogo de hardware, conheça quem desenvolveu o projeto e
+          tire dúvidas locais com a Celeste demonstrativa.
         </p>
         <div className="acoes-linha">
           <a
@@ -26,7 +26,7 @@ export default function Hero({ onIrPara }) {
             className="btn-carrinho"
             onClick={(evento) => navegar(evento, "equipe")}
           >
-            Conhecer Equipe
+            Sobre o Projeto
           </a>
           <a
             href="#suporte"

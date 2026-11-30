@@ -65,7 +65,7 @@ export default function Navbar({
                 className={abaAtiva === "equipe" ? "ativo" : ""}
                 onClick={(evento) => navegar(evento, "equipe")}
               >
-                Sobre a Equipe
+                Sobre o Projeto
               </a>
             </li>
             <li>
