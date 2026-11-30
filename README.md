@@ -1,29 +1,9 @@
-# Help-Tec React
+# Help-Tec (Versão React + Vite)
 
-Versão React da página Help-Tec criada com Vite.
+🔗 **Link publicado na Vercel:** [https://help-tec.vercel.app](https://help-tec.vercel.app)
 
-## Como executar
+Recriação da página principal e do catálogo interativo do projeto **Help-Tec** utilizando React e Vite.
 
-```bash
-npm install
-npm run dev
-```
+## Por que a versão React não funcionou no GitHub Pages do mesmo jeito que a versão em HTML puro?
 
-## Gerar publicação
-
-```bash
-npm run build
-```
-
-Os arquivos otimizados serão gerados na pasta `dist`.
-
-## Estrutura
-
-- `src/components/Navbar.jsx`: navegação responsiva e menu móvel.
-- `src/components/Hero.jsx`: seção principal de apresentação.
-- `src/components/CardDestaque.jsx`: cards com estado de favorito.
-- `src/components/CatalogoSection.jsx`: lista dinâmica de produtos.
-- `src/components/EquipeSection.jsx`: lista dinâmica da equipe.
-- `src/components/Footer.jsx`: rodapé da aplicação.
-- `src/App.jsx`: estados, abas, carrinho e modais.
-- `src/index.css`: estilos migrados do projeto original.
+A versão em HTML puro funcionou perfeitamente no GitHub Pages porque os arquivos já eram "pão pronto" (HTML, CSS e JS legíveis diretamente pelo navegador). Já o projeto em React utiliza componentes `.jsx` e pacotes que exigem um processo de compilação (o comando `npm run build`), transformando o código fonte na pasta `dist/`. O GitHub Pages atua apenas como uma vitrine estática e não executa esse processo de montagem sozinho. Além disso, as rotas absolutas geradas pelo build (`/assets/...`) quebram na estrutura de subdiretórios padrão do GitHub Pages, problema que a Vercel resolve automaticamente gerenciando o build e servindo os arquivos na raiz do domínio com deploy contínuo.

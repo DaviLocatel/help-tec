@@ -11,7 +11,7 @@ export default function Hero({ onIrPara }) {
         <h1>Bem-vindo à Help-Tec</h1>
         <p>
           Somos focados em inovação e no desenvolvimento web de ponta,
-          criando sistemas modernos e eficientes para o seu negócio.
+          criando sistemas modernos, eficientes e confiáveis para o seu negócio.
         </p>
         <div className="acoes-linha">
           <a
