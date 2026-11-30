@@ -24,9 +24,13 @@ body {
   background-color: var(--cor-fundo);
   color: var(--cor-texto);
   min-height: 100vh;
+  line-height: 1.5;
+}
+
+#root {
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
-  line-height: 1.5;
 }
 
 .cabecalho {
@@ -703,7 +707,8 @@ footer,
   padding: 20px 16px;
   color: var(--cor-texto-suave);
   font-size: 14px;
-  margin-top: 40px;
+  width: 100%;
+  margin-top: auto;
 }
 
 @media (min-width: 768px) {
