@@ -53,6 +53,13 @@ npm run preview
 
 ## Implantação no Supabase
 
+Projeto remoto configurado:
+
+- Organização: `Help-Tec`
+- Projeto: `Help-Tec`
+- Project Ref: `wkqqwcozhifxsotquuec`
+- Região: `us-west-2`
+
 Depois de obter as credenciais públicas do projeto, copie `.env.example` para `.env.local` e substitua os valores:
 
 ```bash
