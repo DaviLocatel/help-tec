@@ -72,4 +72,9 @@ npm run supabase:secret:openai -- SUA_CHAVE_OPENAI
 
 Antes do deploy, execute o SQL em `supabase/setup-auth.sql` quando a conta não puder usar o script automático.
 
+Para criar todas as tabelas do sistema em uma instalação nova, execute
+`supabase/schema-helptec.sql` no SQL Editor do Supabase. Esse arquivo contém
+produtos, usuários/papéis, carrinho, favoritos, pedidos, chamados e mensagens,
+junto das políticas básicas de RLS.
+
 Não registre `service_role`, `SUPABASE_ACCESS_TOKEN`, `OPENAI_API_KEY` ou credenciais de pagamento no frontend, no `.env.local` ou no repositório.
