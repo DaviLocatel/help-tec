@@ -6,7 +6,8 @@ export const PRODUTOS = [
     preco: 6899.9,
     imagem: "/pcgamer.png",
     fallback: "/hp.png",
-    descricao: "Ryzen 7, 32 GB DDR5, SSD NVMe de 1 TB e RTX 4070 (especificação demonstrativa).",
+    descricao: "PC Gamer de alto desempenho para jogos e aplicações exigentes.",
+    especificacoes: ["Ryzen 7", "32 GB DDR5", "SSD NVMe de 1 TB", "RTX 4070"],
   },
   {
     id: 2,
@@ -15,7 +16,8 @@ export const PRODUTOS = [
     preco: 1549,
     imagem: "/monitor.png",
     fallback: "/hp.png",
-    descricao: "Tela curva de 165 Hz, resposta de 1 ms e bordas ultrafinas (especificação demonstrativa).",
+    descricao: "Monitor para jogos e produtividade, com tela curva e alta taxa de atualização.",
+    especificacoes: ['Tela curva de 27 polegadas', "165 Hz", "Painel IPS", "Tempo de resposta de 1 ms", "Bordas ultrafinas"],
   },
   {
     id: 3,
@@ -24,7 +26,8 @@ export const PRODUTOS = [
     preco: 349.9,
     imagem: "/teclado.png",
     fallback: "/hp.png",
-    descricao: "Layout ABNT2, estrutura em alumínio escovado e iluminação RGB.",
+    descricao: "Teclado mecânico voltado para jogos e digitação.",
+    especificacoes: ["Layout ABNT2", "Switch Red", "Estrutura em alumínio escovado", "Iluminação RGB"],
   },
   {
     id: 4,
@@ -33,7 +36,8 @@ export const PRODUTOS = [
     preco: 279.9,
     imagem: "/mouse.png",
     fallback: "/hp.png",
-    descricao: "Sensor óptico de alta precisão e design leve para jogos.",
+    descricao: "Mouse gamer sem fio com foco em precisão e conforto.",
+    especificacoes: ["Sensor óptico de alta precisão", "Até 26.000 DPI", "Design leve", "Conectividade sem fio"],
   },
   {
     id: 5,
@@ -42,7 +46,8 @@ export const PRODUTOS = [
     preco: 289,
     imagem: "/headset.png",
     fallback: "/hp.png",
-    descricao: "Drivers de 50 mm e microfone com redução de ruído.",
+    descricao: "Headset para jogos, comunicação e experiência sonora imersiva.",
+    especificacoes: ["Áudio Surround 7.1", "Drivers de 50 mm", "Microfone com redução de ruído"],
   },
   {
     id: 6,
@@ -51,7 +56,8 @@ export const PRODUTOS = [
     preco: 459.9,
     imagem: "/gabinete.png",
     fallback: "/hp.png",
-    descricao: "Frente ventilada, lateral em vidro e espaço para refrigeração adicional.",
+    descricao: "Gabinete gamer com design moderno e espaço para montagem de computadores.",
+    especificacoes: ["Frente ventilada", "Lateral em vidro temperado", "Espaço para refrigeração adicional"],
   },
   {
     id: 7,
@@ -60,7 +66,8 @@ export const PRODUTOS = [
     preco: 2499,
     imagem: "/processador.png",
     fallback: "/hp.png",
-    descricao: "8 núcleos, 16 threads e tecnologia 3D V-Cache.",
+    descricao: "Processador de alto desempenho para jogos e aplicações exigentes.",
+    especificacoes: ["8 núcleos", "16 threads", "Tecnologia 3D V-Cache"],
   },
   {
     id: 8,
@@ -69,7 +76,8 @@ export const PRODUTOS = [
     preco: 1189,
     imagem: "/placa-mae.png",
     fallback: "/hp.png",
-    descricao: "Formato micro-ATX, Wi-Fi integrado e suporte a memória DDR5.",
+    descricao: "Placa-mãe para sistemas AMD modernos.",
+    especificacoes: ["Formato micro-ATX", "Wi-Fi integrado", "Suporte a memória DDR5"],
   },
   {
     id: 9,
@@ -78,7 +86,8 @@ export const PRODUTOS = [
     preco: 529.9,
     imagem: "/ssd.png",
     fallback: "/hp.png",
-    descricao: "Armazenamento NVMe Gen4 de alta velocidade (especificação demonstrativa).",
+    descricao: "Unidade de armazenamento de alta velocidade para computadores.",
+    especificacoes: ["Interface NVMe", "Geração PCIe Gen4", "Capacidade de 1 TB", "Velocidade anunciada de até 7.300 MB/s"],
   },
   {
     id: 10,
@@ -87,7 +96,8 @@ export const PRODUTOS = [
     preco: 5490,
     imagem: "/notbook.png",
     fallback: "/hp.png",
-    descricao: "Notebook com 16 GB de memória e tela antirreflexo.",
+    descricao: "Notebook voltado para desenvolvimento, produtividade e uso profissional.",
+    especificacoes: ["Processador Intel Core i7", "16 GB de memória RAM", 'Tela de 16 polegadas', "Tela antirreflexo"],
   },
   {
     id: 11,
@@ -96,7 +106,8 @@ export const PRODUTOS = [
     preco: 9850,
     imagem: "/workstation.png",
     fallback: "/pcgamer.png",
-    descricao: "Estação de trabalho para desenvolvimento, modelagem e criação.",
+    descricao: "Estação de trabalho voltada para desenvolvimento, engenharia, modelagem e criação.",
+    especificacoes: ["Configuração de alto desempenho", "Indicada para desenvolvimento", "Indicada para modelagem", "Indicada para aplicações de inteligência artificial"],
   },
   {
     id: 12,
@@ -105,7 +116,8 @@ export const PRODUTOS = [
     preco: 1190,
     imagem: "/cadeira.png",
     fallback: "/hp.png",
-    descricao: "Encosto respirável, apoio lombar e braços ajustáveis.",
+    descricao: "Cadeira ergonômica para trabalho, estudo e uso prolongado.",
+    especificacoes: ["Encosto respirável em mesh", "Apoio lombar", "Braços ajustáveis"],
   },
 ];
 

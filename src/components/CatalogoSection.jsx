@@ -1,6 +1,12 @@
 import { useMemo, useState } from "react";
 
-export default function CatalogoSection({ produtos, onAdicionar }) {
+export default function CatalogoSection({
+  produtos,
+  onAdicionar,
+  favoritos = [],
+  onAlternarFavorito,
+  onAbrirProduto,
+}) {
   const [busca, setBusca] = useState("");
   const [categoria, setCategoria] = useState("Todas");
   const [avisoId, setAvisoId] = useState(null);
@@ -39,7 +45,7 @@ export default function CatalogoSection({ produtos, onAdicionar }) {
         <span className="tag-destaque">Hardware &amp; Periféricos</span>
         <h1>Catálogo Help-Tec</h1>
         <p>
-          {produtos.length} produtos demonstrativos. Pesquise ou filtre por
+          {produtos.length} produtos disponíveis. Pesquise ou filtre por
           categoria para encontrar um item.
         </p>
       </header>
@@ -80,22 +86,44 @@ export default function CatalogoSection({ produtos, onAdicionar }) {
         <div className="grade-cards grade-produtos">
           {produtosFiltrados.map((produto) => (
             <article className="card card-produto" key={produto.id}>
-              <img
-                src={produto.imagem}
-                alt={produto.nome}
-                className="produto-imagem"
-                loading="lazy"
-                onError={(evento) => {
-                  evento.currentTarget.onerror = null;
-                  evento.currentTarget.src = produto.fallback || "/hp.png";
-                }}
-              />
+              <button
+                type="button"
+                className="produto-link"
+                onClick={() => onAbrirProduto(produto.id)}
+                aria-label={`Ver detalhes de ${produto.nome}`}
+              >
+                <img
+                  src={produto.imagem}
+                  alt={produto.nome}
+                  className="produto-imagem"
+                  loading="lazy"
+                  onError={(evento) => {
+                    evento.currentTarget.onerror = null;
+                    evento.currentTarget.src = produto.fallback || "/hp.png";
+                  }}
+                />
+              </button>
               <span className="tag-destaque">{produto.categoria}</span>
               <h2>{produto.nome}</h2>
               <p>{produto.descricao}</p>
               <p className="preco-card">
                 R$ {produto.preco.toFixed(2).replace(".", ",")}
               </p>
+              {onAlternarFavorito && (
+                <button
+                  type="button"
+                  className="btn-carrinho"
+                  onClick={() => onAlternarFavorito(produto.id)}
+                  aria-label={
+                    favoritos.includes(produto.id)
+                      ? `Remover ${produto.nome} dos favoritos`
+                      : `Adicionar ${produto.nome} aos favoritos`
+                  }
+                  aria-pressed={favoritos.includes(produto.id)}
+                >
+                  {favoritos.includes(produto.id) ? "★ Favoritado" : "☆ Favoritar"}
+                </button>
+              )}
               <button
                 type="button"
                 className="btn-primario"

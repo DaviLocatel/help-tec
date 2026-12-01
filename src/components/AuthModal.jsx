@@ -2,8 +2,8 @@ import { useState } from "react";
 import { supabase, supabaseConfigError } from "../lib/supabaseClient";
 
 const roles = {
+  customer: "cliente",
   employee: "funcionário",
-  owner: "dono",
 };
 
 function getErrorMessage(error) {
@@ -34,7 +34,7 @@ export default function AuthModal({ onClose, onAuthenticated }) {
 
     const papelSolicitado = evento.nativeEvent.submitter?.value;
     if (!roles[papelSolicitado]) {
-      setErro("Escolha entrar como funcionário ou como dono.");
+      setErro("Escolha entrar como cliente ou como funcionário.");
       return;
     }
 
@@ -153,12 +153,10 @@ export default function AuthModal({ onClose, onAuthenticated }) {
 
         <h2>{modo === "login" ? "Entrar na Help-Tec" : "Criar conta"}</h2>
         <p className="texto-apoio">
-          Funcionário e dono são papéis verificados pelo banco, não escolhidos
-          pelo cadastro.
+          Os acessos são verificados pelo banco.
         </p>
-
         {!supabase && (
-          <p className="auth-mensagem auth-config-message" role="alert">
+          <p className="texto-apoio" role="status">
             {supabaseConfigError}
           </p>
         )}
@@ -168,7 +166,7 @@ export default function AuthModal({ onClose, onAuthenticated }) {
             type="button"
             role="tab"
             aria-selected={modo === "login"}
-            className={modo === "login" ? "auth-modo ativo" : "auth-modo"}
+            className="auth-modo-link"
             onClick={() => trocarModo("login")}
           >
             Entrar
@@ -177,7 +175,7 @@ export default function AuthModal({ onClose, onAuthenticated }) {
             type="button"
             role="tab"
             aria-selected={modo === "cadastro"}
-            className={modo === "cadastro" ? "auth-modo ativo" : "auth-modo"}
+            className="auth-modo-link"
             onClick={() => trocarModo("cadastro")}
           >
             Criar conta
@@ -212,20 +210,20 @@ export default function AuthModal({ onClose, onAuthenticated }) {
               <button
                 type="submit"
                 name="role"
+                value="customer"
+                className="btn-auth-papel"
+                disabled={!supabase || enviando}
+              >
+                Entrar como cliente
+              </button>
+              <button
+                type="submit"
+                name="role"
                 value="employee"
                 className="btn-auth-papel"
                 disabled={!supabase || enviando}
               >
                 Entrar como funcionário
-              </button>
-              <button
-                type="submit"
-                name="role"
-                value="owner"
-                className="btn-auth-papel"
-                disabled={!supabase || enviando}
-              >
-                Entrar como dono
               </button>
             </div>
           </form>
@@ -274,8 +272,7 @@ export default function AuthModal({ onClose, onAuthenticated }) {
               Criar conta
             </button>
             <p className="auth-nota">
-              O cadastro não concede automaticamente acesso de funcionário ou
-              dono.
+              O cadastro cria uma conta de cliente. O acesso de funcionário é atribuído pelo administrador.
             </p>
           </form>
         )}

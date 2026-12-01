@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { supabase, supabaseConfigError } from "../lib/supabaseClient";
 
 const perguntasRapidas = [
   "Quais produtos estão no catálogo?",
@@ -10,185 +11,366 @@ const perguntasRapidas = [
   "Quero falar com um atendente.",
 ];
 
-function normalizar(texto) {
-  return texto
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-}
+export default function SuporteCelesteSection({ produtos, usuario, papelUsuario }) {
+  const [assunto, setAssunto] = useState("");
+  const [mensagemTicket, setMensagemTicket] = useState("");
+  const [tickets, setTickets] = useState([]);
+  const [ticketStatus, setTicketStatus] = useState("");
+  const [conversas, setConversas] = useState([]);
+  const [conversaAtiva, setConversaAtiva] = useState(null);
+  const [mensagensConversa, setMensagensConversa] = useState([]);
+  const [mensagemConversa, setMensagemConversa] = useState("");
+  const [conversaStatus, setConversaStatus] = useState("");
 
-function responderCeleste(pergunta, produtos) {
-  const texto = normalizar(pergunta);
-  const produto = produtos.find((item) =>
-    texto.includes(normalizar(item.nome).split(" ")[0]),
-  );
+  useEffect(() => {
+    if (!usuario || !supabase) {
+      setTickets([]);
+      return;
+    }
 
-  if (
-    texto.includes("catalogo") ||
-    texto.includes("estoque") ||
-    texto.includes("produtos")
-  ) {
-    const lista = produtos
-      .map((item) => `${item.nome} — R$ ${item.preco.toFixed(2).replace(".", ",")}`)
-      .join("\n");
-    return `Catálogo e preços demonstrativos (não são ofertas):\n${lista}`;
-  }
+    let ativo = true;
+    const carregarTickets = async () => {
+      let consulta = supabase
+        .from("helptec_tickets")
+        .select("id, assunto, mensagem, status, resposta, created_at")
+        .order("created_at", { ascending: false });
+      if (papelUsuario !== "employee" && papelUsuario !== "owner") {
+        consulta = consulta.eq("user_id", usuario.id);
+      }
+      const { data, error } = await consulta;
 
-  if (texto.includes("garantia") || texto.includes("defeito")) {
-    return "As condições reais de garantia não estão configuradas. A consulta de pedidos e políticas da loja exige um backend real.";
-  }
+      if (!ativo) return;
+      if (error) {
+        setTicketStatus(`Não foi possível carregar chamados: ${error.message}`);
+        return;
+      }
+      setTickets(data || []);
+    };
 
-  if (
-    texto.includes("entrega") ||
-    texto.includes("frete") ||
-    texto.includes("prazo") ||
-    texto.includes("rastreio") ||
-    texto.includes("pedido")
-  ) {
-    return "Este protótipo não consulta frete nem rastreia entregas. Essas funções precisam de um servidor e de dados da transportadora.";
-  }
+    void carregarTickets();
+    return () => {
+      ativo = false;
+    };
+  }, [usuario, papelUsuario]);
 
-  if (texto.includes("login") || texto.includes("conta") || texto.includes("senha")) {
-    return "O perfil desta página é apenas local e demonstrativo. Login real, contas e proteção de dados exigem autenticação em um backend.";
-  }
+  useEffect(() => {
+    if (!usuario || !supabase) {
+      setConversas([]);
+      setConversaAtiva(null);
+      setMensagensConversa([]);
+      return;
+    }
 
-  if (
-    texto.includes("pagamento") ||
-    texto.includes("pagar") ||
-    texto.includes("pix") ||
-    texto.includes("cartao") ||
-    texto.includes("boleto")
-  ) {
-    return "Esta vitrine não processa pagamentos. Cobranças reais exigem backend e integração segura com um provedor de pagamentos.";
-  }
+    let ativo = true;
 
-  if (
-    texto.includes("nota fiscal") ||
-    texto.includes("danfe") ||
-    texto.includes("fiscal")
-  ) {
-    return "Nenhuma nota fiscal é emitida por este protótipo. Emissão fiscal real exige backend e integração com um serviço autorizado.";
-  }
+    const carregarConversas = async () => {
+      let consulta = supabase
+        .from("helptec_conversas")
+        .select("id, customer_id, assigned_employee_id, status, updated_at")
+        .neq("status", "encerrada")
+        .order("updated_at", { ascending: false });
 
-  if (
-    texto.includes("atendente") ||
-    texto.includes("humano") ||
-    texto.includes("pessoa")
-  ) {
-    return "O atendimento humano ao vivo não está conectado. Ele exige um backend real; esta demonstração responde localmente no navegador.";
-  }
+      if (papelUsuario === "customer") {
+        consulta = consulta.eq("customer_id", usuario.id);
+      }
 
-  if (produto) {
-    return `${produto.nome}: ${produto.descricao} Preço demonstrativo: R$ ${produto.preco.toFixed(2).replace(".", ",")}.`;
-  }
+      const { data, error } = await consulta;
+      if (!ativo) return;
+      if (error) {
+        setConversaStatus(`Não foi possível carregar atendimentos: ${error.message}`);
+        return;
+      }
 
-  if (texto.includes("preco") || texto.includes("valor")) {
-    return "Qual produto você quer consultar? Você também pode pedir para ver o catálogo completo.";
-  }
+      setConversas(data || []);
 
-  return "Olá! Sou a Celeste, assistente demonstrativa da Help-Tec. Posso ajudar a consultar o catálogo e explicar o que ainda não está conectado neste protótipo.";
-}
+      if (papelUsuario === "customer") {
+        if (data?.length) {
+          setConversaAtiva(data[0]);
+        } else {
+          const { data: criada, error: erroCriacao } = await supabase
+            .from("helptec_conversas")
+            .insert([{ customer_id: usuario.id }])
+            .select("id, customer_id, assigned_employee_id, status, updated_at")
+            .single();
+          if (!ativo) return;
+          if (erroCriacao) {
+            setConversaStatus(`Não foi possível iniciar o atendimento: ${erroCriacao.message}`);
+          } else {
+            setConversas([criada]);
+            setConversaAtiva(criada);
+          }
+        }
+      } else if (data?.length) {
+        setConversaAtiva(data[0]);
+      }
+    };
 
-export default function SuporteCelesteSection({ produtos }) {
-  const [mensagens, setMensagens] = useState([
-    {
-      id: 1,
-      autor: "celeste",
-      texto: "Oi! Sou a Celeste ✨. Posso ajudar com o catálogo e dúvidas sobre esta demonstração.",
-    },
-  ]);
-  const [entrada, setEntrada] = useState("");
+    void carregarConversas();
+    return () => {
+      ativo = false;
+    };
+  }, [usuario, papelUsuario]);
 
-  const enviar = (texto) => {
-    const pergunta = texto.trim();
-    if (!pergunta) return;
+  useEffect(() => {
+    if (!conversaAtiva || !supabase) {
+      setMensagensConversa([]);
+      return;
+    }
 
-    const agora = Date.now();
-    setMensagens((atuais) => [
-      ...atuais,
-      { id: agora, autor: "cliente", texto: pergunta },
-      {
-        id: agora + 1,
-        autor: "celeste",
-        texto: responderCeleste(pergunta, produtos),
-      },
-    ]);
-    setEntrada("");
+    let ativo = true;
+    const carregarMensagens = async () => {
+      const { data, error } = await supabase
+        .from("helptec_mensagens")
+        .select("id, sender_id, sender_type, content, created_at")
+        .eq("conversation_id", conversaAtiva.id)
+        .order("created_at", { ascending: true });
+      if (!ativo) return;
+      if (error) {
+        setConversaStatus(`Não foi possível carregar mensagens: ${error.message}`);
+        return;
+      }
+      setMensagensConversa(data || []);
+    };
+
+    void carregarMensagens();
+
+    const canal = supabase
+      .channel(`helptec-conversa-${conversaAtiva.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "helptec_mensagens",
+          filter: `conversation_id=eq.${conversaAtiva.id}`,
+        },
+        (payload) => {
+          setMensagensConversa((atuais) =>
+            atuais.some((mensagem) => mensagem.id === payload.new.id)
+              ? atuais
+              : [...atuais, payload.new],
+          );
+        },
+      )
+      .subscribe();
+
+    return () => {
+      ativo = false;
+      supabase.removeChannel(canal);
+    };
+  }, [conversaAtiva]);
+
+  const enviarMensagemConversa = async (evento) => {
+    evento.preventDefault();
+    const texto = mensagemConversa.trim();
+    if (!usuario || !conversaAtiva || !texto || !supabase) return;
+
+    setConversaStatus("Enviando mensagem...");
+    const senderType = papelUsuario === "employee" || papelUsuario === "owner"
+      ? "employee"
+      : "customer";
+
+    const { data, error } = await supabase
+      .from("helptec_mensagens")
+      .insert([{
+        conversation_id: conversaAtiva.id,
+        sender_id: usuario.id,
+        sender_type: senderType,
+        content: texto,
+      }])
+      .select("id, sender_id, sender_type, content, created_at")
+      .single();
+
+    if (error) {
+      setConversaStatus(`Não foi possível enviar: ${error.message}`);
+      return;
+    }
+
+    setMensagensConversa((atuais) => [...atuais, data]);
+    setMensagemConversa("");
+    setConversaStatus("");
+
+    if (senderType === "customer") {
+      void supabase.functions.invoke("celeste", {
+        body: {
+          conversation_id: conversaAtiva.id,
+          message: texto,
+        },
+      }).catch(() => {
+        setConversaStatus("A Celeste está indisponível no momento.");
+      });
+    }
   };
 
-  const enviarFormulario = (evento) => {
+  const enviarTicket = async (evento) => {
     evento.preventDefault();
-    enviar(entrada);
+
+    if (!usuario) {
+      setTicketStatus("Entre na conta para enviar um chamado.");
+      return;
+    }
+    if (!supabase) {
+      setTicketStatus(supabaseConfigError);
+      return;
+    }
+
+    const assuntoLimpo = assunto.trim();
+    const mensagemLimpa = mensagemTicket.trim();
+    if (!assuntoLimpo || !mensagemLimpa) return;
+
+    setTicketStatus("Enviando chamado...");
+    const { data, error } = await supabase
+      .from("helptec_tickets")
+      .insert([
+        {
+          user_id: usuario.id,
+          assunto: assuntoLimpo,
+          mensagem: mensagemLimpa,
+        },
+      ])
+      .select("id, assunto, mensagem, status, resposta, created_at")
+      .single();
+
+    if (error) {
+      setTicketStatus(`Não foi possível enviar o chamado: ${error.message}`);
+      return;
+    }
+
+    setTickets((atuais) => [data, ...atuais]);
+    setAssunto("");
+    setMensagemTicket("");
+    setTicketStatus("Chamado enviado e salvo no Supabase.");
   };
 
   return (
     <section className="secao-suporte" id="suporte">
       <header className="topo-pagina">
-        <span className="tag-destaque">Respostas locais, sem backend</span>
+        <span className="tag-destaque">Suporte com dados no Supabase</span>
         <h1>Celeste IA &amp; Suporte</h1>
         <p>
-          A Celeste usa respostas predefinidas no navegador; não é uma IA em
-          nuvem nem conecta a um servidor ou atendente em tempo real.
+          Atendimento conectado à conta autenticada e registrado no banco.
         </p>
       </header>
 
-      <div className="chat-grid">
-        <aside className="card perguntas-celeste">
-          <h2>Perguntas rápidas</h2>
-          <p>Escolha uma pergunta para conversar com a Celeste:</p>
-          <div className="atalhos-celeste">
-            {perguntasRapidas.map((pergunta) => (
-              <button
-                key={pergunta}
-                type="button"
-                className="btn-carrinho"
-                onClick={() => enviar(pergunta)}
-              >
-                {pergunta}
-              </button>
-            ))}
-          </div>
-        </aside>
+      {!usuario ? (
+        <div className="card estado-vazio" role="status">
+          <h2>Entre na conta para acessar a Celeste</h2>
+          <p>Mensagens de atendimento exigem autenticação.</p>
+        </div>
+      ) : (
+        <div className="chat-grid">
+          <aside className="card perguntas-celeste">
+            {papelUsuario === "employee" || papelUsuario === "owner" ? (
+              <>
+              <h2>Atendimentos</h2>
+              {conversas.length === 0 ? (
+                <p>Não há conversas abertas.</p>
+              ) : (
+                conversas.map((conversa) => (
+                  <button
+                    type="button"
+                    className="btn-carrinho"
+                    key={conversa.id}
+                    onClick={() => setConversaAtiva(conversa)}
+                  >
+                    Conversa {conversa.id.slice(0, 8)}
+                  </button>
+                ))
+              )}
+              </>
+            ) : (
+              <>
+              <h2>Perguntas rápidas</h2>
+              {perguntasRapidas.map((pergunta) => (
+                <button
+                  key={pergunta}
+                  type="button"
+                  className="btn-carrinho"
+                  onClick={() => setMensagemConversa(pergunta)}
+                >
+                  {pergunta}
+                </button>
+              ))}
+              </>
+            )}
+            <form className="auth-form" onSubmit={enviarTicket}>
+            <h2>Abrir chamado</h2>
+            <label className="campo-grupo" htmlFor="assunto-ticket">
+              Assunto
+              <input
+                id="assunto-ticket"
+                value={assunto}
+                onChange={(evento) => setAssunto(evento.target.value)}
+                maxLength={120}
+                required
+              />
+            </label>
+            <label className="campo-grupo" htmlFor="mensagem-ticket">
+              Mensagem
+              <textarea
+                id="mensagem-ticket"
+                value={mensagemTicket}
+                onChange={(evento) => setMensagemTicket(evento.target.value)}
+                maxLength={2000}
+                required
+              />
+            </label>
+            <button type="submit" className="btn-primario" disabled={!usuario}>
+              Enviar chamado
+            </button>
+            <p role="status" aria-live="polite">{ticketStatus}</p>
+            </form>
+            {tickets.length > 0 && (
+              <div className="atalhos-celeste">
+                <h2>Meus chamados</h2>
+                {tickets.map((ticket) => (
+                  <article className="card" key={ticket.id}>
+                    <strong>{ticket.assunto}</strong>
+                    <p>{ticket.mensagem}</p>
+                    <span className="tag-destaque">{ticket.status}</span>
+                    {ticket.resposta && <p>Resposta: {ticket.resposta}</p>}
+                  </article>
+                ))}
+              </div>
+            )}
+          </aside>
 
         <div className="card chat-celeste">
           <div className="cabecalho-chat">
             <h2>✨ Celeste</h2>
-            <span className="tag-destaque">Modo local</span>
+            <span className="tag-destaque">Atendimento Help-Tec</span>
           </div>
-
           <div className="mensagens-container" aria-live="polite">
-            {mensagens.map((mensagem) => (
+            {mensagensConversa.map((mensagem) => (
               <p
                 className={
-                  mensagem.autor === "celeste"
-                    ? "msg-bolha-celeste"
-                    : "msg-bolha-cliente"
+                  mensagem.sender_type === "customer"
+                    ? "msg-bolha-cliente"
+                    : "msg-bolha-celeste"
                 }
                 key={mensagem.id}
               >
-                {mensagem.texto}
+                {mensagem.content}
               </p>
             ))}
           </div>
-
-          <form className="form-chat-celeste" onSubmit={enviarFormulario}>
-            <label className="sr-only" htmlFor="pergunta-celeste">
-              Sua pergunta para a Celeste
-            </label>
+          <form className="form-chat-celeste" onSubmit={enviarMensagemConversa}>
+            <label className="sr-only" htmlFor="mensagem-atendimento">Mensagem</label>
             <input
-              id="pergunta-celeste"
+              id="mensagem-atendimento"
               className="input-busca"
-              type="text"
-              value={entrada}
-              onChange={(evento) => setEntrada(evento.target.value)}
-              placeholder="Escreva sua pergunta..."
+              value={mensagemConversa}
+              onChange={(evento) => setMensagemConversa(evento.target.value)}
+              placeholder="Escreva sua mensagem..."
+              maxLength={4000}
+              required
             />
-            <button type="submit" className="btn-primario">
-              Enviar
-            </button>
+            <button type="submit" className="btn-primario">Enviar</button>
           </form>
+          <p role="status" aria-live="polite">{conversaStatus}</p>
         </div>
-      </div>
+        </div>
+      )}
     </section>
   );
 }

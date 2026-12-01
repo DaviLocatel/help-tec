@@ -7,13 +7,16 @@ import CatalogoSection from "./components/CatalogoSection";
 import EquipeSection from "./components/EquipeSection";
 import SuporteCelesteSection from "./components/SuporteCelesteSection";
 import PedidosSection from "./components/PedidosSection";
+import ProductDetails from "./components/ProductDetails";
 import Footer from "./components/Footer";
 import { EQUIPE, PRODUTOS } from "./data/dadosHelpTec";
-import { supabase } from "./lib/supabaseClient";
+import {
+  supabase,
+  supabaseConfigError,
+} from "./lib/supabaseClient";
 
 const STORAGE_KEYS = {
   carrinho: "helptec:carrinho",
-  pedidos: "helptec:pedidos-demo",
 };
 
 function lerLista(chave, validarItem) {
@@ -44,18 +47,6 @@ function itemDeCarrinhoValido(item) {
   );
 }
 
-function pedidoValido(pedido) {
-  return (
-    pedido !== null &&
-    typeof pedido === "object" &&
-    Number.isInteger(pedido.id) &&
-    typeof pedido.data === "string" &&
-    Array.isArray(pedido.itens) &&
-    pedido.itens.every(itemDeCarrinhoValido) &&
-    Number.isFinite(pedido.total)
-  );
-}
-
 function formatarPreco(valor) {
   return `R$ ${valor.toFixed(2).replace(".", ",")}`;
 }
@@ -68,46 +59,88 @@ function mensagemErro(erro) {
 
 export default function App() {
   const [abaAtiva, setAbaAtiva] = useState("inicio");
+  const [produtoSelecionadoId, setProdutoSelecionadoId] = useState(null);
+  const [produtos, setProdutos] = useState(PRODUTOS);
+  const [favoritos, setFavoritos] = useState([]);
+  const [carrinhoServidorCarregado, setCarrinhoServidorCarregado] =
+    useState(false);
   const [carrinho, setCarrinho] = useState(() =>
-    lerLista(STORAGE_KEYS.carrinho, itemDeCarrinhoValido),
+    lerLista(STORAGE_KEYS.carrinho, itemDeCarrinhoValido).map((item) => ({
+      ...item,
+      quantidade: Number.isInteger(item.quantidade) && item.quantidade > 0
+        ? item.quantidade
+        : 1,
+    })),
   );
-  const [pedidos, setPedidos] = useState(() =>
-    lerLista(STORAGE_KEYS.pedidos, pedidoValido),
-  );
+  const [pedidos, setPedidos] = useState([]);
   const [usuario, setUsuario] = useState(null);
   const [papelUsuario, setPapelUsuario] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authError, setAuthError] = useState("");
+  const [pedidosLoading, setPedidosLoading] = useState(false);
+  const [pedidosError, setPedidosError] = useState("");
+  const [pedidoSaving, setPedidoSaving] = useState(false);
+  const [pedidoStatus, setPedidoStatus] = useState("");
   const [modalCarrinhoAberto, setModalCarrinhoAberto] = useState(false);
   const [modalAuthAberto, setModalAuthAberto] = useState(false);
   const [erroPersistencia, setErroPersistencia] = useState("");
 
   useEffect(() => {
-    const dados = [
-      [STORAGE_KEYS.carrinho, carrinho],
-      [STORAGE_KEYS.pedidos, pedidos],
-    ];
-    const falhas = [];
-
-    for (const [chave, valor] of dados) {
-      try {
-        if (valor === null) {
-          window.localStorage.removeItem(chave);
-        } else {
-          window.localStorage.setItem(chave, JSON.stringify(valor));
-        }
-      } catch (erro) {
-        console.error(`Não foi possível salvar ${chave} no navegador.`, erro);
-        falhas.push(chave);
+    const lerRota = () => {
+      const hash = window.location.hash.replace(/^#/, "");
+      if (hash.startsWith("produto/")) {
+        setProdutoSelecionadoId(Number(hash.slice("produto/".length)));
+        setAbaAtiva("produto");
+      } else if (["inicio", "catalogo", "equipe", "suporte", "pedidos"].includes(hash)) {
+        setAbaAtiva(hash);
+        setProdutoSelecionadoId(null);
       }
-    }
+    };
+    lerRota();
+    window.addEventListener("hashchange", lerRota);
+    return () => window.removeEventListener("hashchange", lerRota);
+  }, []);
 
-    setErroPersistencia(
-      falhas.length
-        ? "O navegador não conseguiu salvar alguns dados localmente. Suas alterações podem não permanecer após fechar a página."
-        : "",
-    );
-  }, [carrinho, pedidos]);
+  useEffect(() => {
+    if (!supabase) return;
+
+    let ativo = true;
+    const carregarProdutos = async () => {
+      try {
+        const { data, error } = await supabase
+          .from("helptec_produtos")
+          .select("id, nome, categoria, preco, imagem, fallback, descricao, especificacoes")
+          .order("id");
+
+        if (!ativo) return;
+        if (error) throw error;
+        if (data?.length) setProdutos(data);
+      } catch (erro) {
+        if (!ativo) return;
+        console.error("Não foi possível carregar produtos do Supabase.", erro);
+      }
+    };
+
+    void carregarProdutos();
+    return () => {
+      ativo = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        STORAGE_KEYS.carrinho,
+        JSON.stringify(carrinho),
+      );
+      setErroPersistencia("");
+    } catch (erro) {
+      console.error("Não foi possível salvar o carrinho no navegador.", erro);
+      setErroPersistencia(
+        "O navegador não conseguiu salvar o carrinho localmente.",
+      );
+    }
+  }, [carrinho]);
 
   useEffect(() => {
     if (!supabase) {
@@ -148,7 +181,7 @@ export default function App() {
           setAuthError(
             data
               ? ""
-              : "Esta conta ainda não recebeu acesso de funcionário ou dono.",
+              : "Esta conta não recebeu um papel de acesso.",
           );
         }
       } catch (error) {
@@ -205,33 +238,283 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!usuario) {
+      setPedidos([]);
+      setPedidosError("");
+      setPedidosLoading(false);
+      return;
+    }
+
+    if (!supabase) {
+      setPedidosError(supabaseConfigError);
+      setPedidosLoading(false);
+      return;
+    }
+
+    let ativo = true;
+
+    const carregarPedidos = async () => {
+      setPedidosLoading(true);
+      setPedidosError("");
+      try {
+        const { data, error } = await supabase
+          .from("helptec_pedidos")
+          .select("id, itens, total, status, tracking_code, created_at")
+          .eq("user_id", usuario.id)
+          .order("created_at", { ascending: false });
+
+        if (!ativo) return;
+        if (error) throw error;
+        setPedidos(data || []);
+      } catch (erro) {
+        if (!ativo) return;
+        setPedidos([]);
+        setPedidosError(
+          `Não foi possível carregar os pedidos: ${mensagemErro(erro)}`,
+        );
+      } finally {
+        if (ativo) setPedidosLoading(false);
+      }
+    };
+
+    void carregarPedidos();
+    return () => {
+      ativo = false;
+    };
+  }, [usuario]);
+
+  useEffect(() => {
+    if (!usuario || !supabase) {
+      setFavoritos([]);
+      setCarrinhoServidorCarregado(false);
+      return;
+    }
+
+    let ativo = true;
+
+    const carregarDadosDoUsuario = async () => {
+      setCarrinhoServidorCarregado(false);
+      try {
+        const [{ data: favoritosData, error: favoritosError },
+          { data: carrinhoData, error: carrinhoError }] =
+          await Promise.all([
+            supabase
+              .from("helptec_favoritos")
+              .select("product_id")
+              .eq("user_id", usuario.id),
+            supabase
+              .from("helptec_carrinhos")
+              .select("itens")
+              .eq("user_id", usuario.id)
+              .maybeSingle(),
+          ]);
+
+        if (!ativo) return;
+        if (favoritosError) throw favoritosError;
+        if (carrinhoError) throw carrinhoError;
+
+        setFavoritos(
+          (favoritosData || []).map((item) => item.product_id),
+        );
+
+        if (carrinhoData?.itens && Array.isArray(carrinhoData.itens)) {
+          setCarrinho(
+            carrinhoData.itens
+              .filter(itemDeCarrinhoValido)
+              .map((item) => ({
+                ...item,
+                quantidade: Number.isInteger(item.quantidade) && item.quantidade > 0
+                  ? item.quantidade
+                  : 1,
+              })),
+          );
+        }
+      } catch (erro) {
+        if (!ativo) return;
+        setPedidosError(
+          `Não foi possível carregar favoritos ou carrinho: ${mensagemErro(erro)}`,
+        );
+      } finally {
+        if (ativo) setCarrinhoServidorCarregado(true);
+      }
+    };
+
+    void carregarDadosDoUsuario();
+    return () => {
+      ativo = false;
+    };
+  }, [usuario]);
+
+  useEffect(() => {
+    if (!usuario || !supabase || !carrinhoServidorCarregado) return;
+
+    const salvarCarrinho = async () => {
+      try {
+        const itens = carrinho.map(({ id, nome, preco, uid, quantidade }) => ({
+          id,
+          nome,
+          preco,
+          uid,
+          quantidade,
+        }));
+        const { error } = await supabase
+          .from("helptec_carrinhos")
+          .upsert(
+            {
+              user_id: usuario.id,
+              itens,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: "user_id" },
+          );
+        if (error) throw error;
+      } catch (erro) {
+        setErroPersistencia(
+          `Não foi possível sincronizar o carrinho: ${mensagemErro(erro)}`,
+        );
+      }
+    };
+
+    void salvarCarrinho();
+  }, [usuario, carrinho, carrinhoServidorCarregado]);
+
   const adicionarAoCarrinho = (produto) => {
-    setCarrinho((itens) => [
-      ...itens,
-      { ...produto, uid: `${produto.id}-${Date.now()}-${Math.random()}` },
-    ]);
+    setCarrinho((itens) => {
+      const existente = itens.find((item) => item.id === produto.id);
+      if (existente) {
+        return itens.map((item) =>
+          item.id === produto.id
+            ? { ...item, quantidade: item.quantidade + 1 }
+            : item,
+        );
+      }
+      return [
+        ...itens,
+        {
+          id: produto.id,
+          nome: produto.nome,
+          preco: Number(produto.preco),
+          imagem: produto.imagem,
+          uid: `${produto.id}-${Date.now()}`,
+          quantidade: 1,
+        },
+      ];
+    });
+    setPedidoStatus(`${produto.nome} adicionado ao carrinho.`);
+  };
+
+  const alterarQuantidade = (id, diferenca) => {
+    setCarrinho((itens) =>
+      itens
+        .map((item) =>
+          item.id === id
+            ? { ...item, quantidade: item.quantidade + diferenca }
+            : item,
+        )
+        .filter((item) => item.quantidade > 0),
+    );
+  };
+
+  const alternarFavorito = async (produtoId) => {
+    if (!usuario) {
+      setModalAuthAberto(true);
+      return;
+    }
+    if (!supabase) {
+      setPedidoStatus("O Supabase não está configurado.");
+      return;
+    }
+
+    const marcado = favoritos.includes(produtoId);
+    setFavoritos((atuais) =>
+      marcado
+        ? atuais.filter((id) => id !== produtoId)
+        : [...atuais, produtoId],
+    );
+
+    try {
+      if (marcado) {
+        const { error } = await supabase
+          .from("helptec_favoritos")
+          .delete()
+          .eq("user_id", usuario.id)
+          .eq("product_id", produtoId);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from("helptec_favoritos")
+          .insert([{ user_id: usuario.id, product_id: produtoId }]);
+        if (error) throw error;
+      }
+    } catch (erro) {
+      setFavoritos((atuais) =>
+        marcado
+          ? [...atuais, produtoId]
+          : atuais.filter((id) => id !== produtoId),
+      );
+      setPedidoStatus(
+        `Não foi possível atualizar favoritos: ${mensagemErro(erro)}`,
+      );
+    }
   };
 
   const removerDoCarrinho = (uid) => {
-    setCarrinho((itens) => itens.filter((item) => item.uid !== uid));
+    setCarrinho((itens) => {
+      const removido = itens.find((item) => item.uid === uid);
+      if (removido) {
+        setPedidoStatus(`${removido.nome} removido do carrinho.`);
+      }
+      return itens.filter((item) => item.uid !== uid);
+    });
   };
 
-  const totalCarrinho = carrinho.reduce((total, item) => total + item.preco, 0);
+  const totalCarrinho = carrinho.reduce(
+    (total, item) => total + item.preco * item.quantidade,
+    0,
+  );
 
-  const finalizarPedidoDemo = () => {
+  const finalizarPedido = async () => {
     if (carrinho.length === 0) return;
+    if (!usuario) {
+      setPedidoStatus("Entre na conta antes de registrar um pedido.");
+      setModalCarrinhoAberto(false);
+      setModalAuthAberto(true);
+      return;
+    }
+    if (!supabase) {
+      setPedidoStatus("O Supabase não está configurado.");
+      return;
+    }
 
-    const pedido = {
-      id: Date.now(),
-      data: new Date().toLocaleString("pt-BR"),
-      itens: carrinho,
-      total: totalCarrinho,
-    };
+    setPedidoSaving(true);
+    setPedidoStatus("Registrando pedido no Supabase...");
 
-    setPedidos((atuais) => [pedido, ...atuais]);
-    setCarrinho([]);
-    setModalCarrinhoAberto(false);
-    setAbaAtiva("pedidos");
+    const itens = carrinho.map(({ id, quantidade }) => ({
+      id,
+      quantidade,
+    }));
+
+    try {
+      const { data, error } = await supabase.rpc(
+        "helptec_create_order",
+        { p_itens: itens },
+      );
+
+      if (error) throw error;
+
+      setPedidos((atuais) => [data, ...atuais]);
+      setCarrinho([]);
+      setPedidoStatus("Pedido registrado com sucesso no Supabase.");
+      setModalCarrinhoAberto(false);
+      setAbaAtiva("pedidos");
+    } catch (erro) {
+      setPedidoStatus(
+        `Não foi possível registrar o pedido: ${mensagemErro(erro)}`,
+      );
+    } finally {
+      setPedidoSaving(false);
+    }
   };
 
   const autenticarUsuario = (novoUsuario, papel) => {
@@ -264,7 +547,7 @@ export default function App() {
     {
       id: 1,
       titulo: "Catálogo de tecnologia",
-      texto: "Explore produtos demonstrativos com busca, categorias e preços.",
+      texto: "Explore produtos de tecnologia com busca, categorias e preços.",
     },
     {
       id: 2,
@@ -273,8 +556,8 @@ export default function App() {
     },
     {
       id: 3,
-      titulo: "Celeste, assistente demonstrativa",
-      texto: "Consulte o catálogo e tire dúvidas sobre o protótipo.",
+      titulo: "Celeste, assistente da Help-Tec",
+      texto: "Consulte o catálogo e tire dúvidas sobre pedidos e suporte.",
     },
   ];
 
@@ -289,7 +572,9 @@ export default function App() {
         onAbrirCarrinho={() => setModalCarrinhoAberto(true)}
         onAbrirAuth={() => setModalAuthAberto(true)}
         onSair={sairDaConta}
-        onMudarAba={setAbaAtiva}
+        onMudarAba={(aba) => {
+          window.location.hash = aba;
+        }}
         abaAtiva={abaAtiva}
       />
 
@@ -317,7 +602,22 @@ export default function App() {
 
         {abaAtiva === "catalogo" && (
           <CatalogoSection
-            produtos={PRODUTOS}
+            produtos={produtos}
+            onAdicionar={adicionarAoCarrinho}
+            favoritos={favoritos}
+            onAlternarFavorito={alternarFavorito}
+            onAbrirProduto={(id) => {
+              window.location.hash = `produto/${id}`;
+            }}
+          />
+        )}
+
+        {abaAtiva === "produto" && (
+          <ProductDetails
+            produto={produtos.find((item) => item.id === produtoSelecionadoId)}
+            onVoltar={() => {
+              window.location.hash = "catalogo";
+            }}
             onAdicionar={adicionarAoCarrinho}
           />
         )}
@@ -325,10 +625,22 @@ export default function App() {
         {abaAtiva === "equipe" && <EquipeSection membros={EQUIPE} />}
 
         {abaAtiva === "suporte" && (
-          <SuporteCelesteSection produtos={PRODUTOS} />
+          <SuporteCelesteSection
+            produtos={produtos}
+            usuario={usuario}
+            papelUsuario={papelUsuario}
+          />
         )}
 
-        {abaAtiva === "pedidos" && <PedidosSection pedidos={pedidos} />}
+        {abaAtiva === "pedidos" && (
+          <PedidosSection
+            pedidos={pedidos}
+            carregando={pedidosLoading}
+            erro={pedidosError}
+            usuarioLogado={Boolean(usuario)}
+            status={pedidoStatus}
+          />
+        )}
       </main>
 
       {erroPersistencia && (
@@ -350,7 +662,7 @@ export default function App() {
             </button>
             <h2>Seu carrinho</h2>
             <p className="texto-apoio">
-              Simulação local: nenhum pagamento será realizado.
+              Confirmação de pedido: o pagamento será definido pelo canal de cobrança autorizado.
             </p>
 
             {carrinho.length === 0 ? (
@@ -361,11 +673,29 @@ export default function App() {
                   {carrinho.map((item) => (
                     <li key={item.uid}>
                       <span>{item.nome}</span>
-                      <strong>{formatarPreco(item.preco)}</strong>
+                      <div className="controle-quantidade" aria-label={`Quantidade de ${item.nome}`}>
+                        <button
+                          type="button"
+                          onClick={() => alterarQuantidade(item.id, -1)}
+                          aria-label={`Diminuir quantidade de ${item.nome}`}
+                        >
+                          −
+                        </button>
+                        <span aria-live="polite">{item.quantidade}</span>
+                        <button
+                          type="button"
+                          onClick={() => alterarQuantidade(item.id, 1)}
+                          aria-label={`Aumentar quantidade de ${item.nome}`}
+                        >
+                          +
+                        </button>
+                      </div>
+                      <strong>{formatarPreco(item.preco * item.quantidade)}</strong>
                       <button
                         type="button"
                         className="btn-remover"
                         onClick={() => removerDoCarrinho(item.uid)}
+                        aria-label={`Remover ${item.nome} do carrinho`}
                       >
                         Remover
                       </button>
@@ -374,23 +704,38 @@ export default function App() {
                 </ul>
 
                 <p className="preco-card">
-                  Total demonstrativo: {formatarPreco(totalCarrinho)}
+                  Total do pedido: {formatarPreco(totalCarrinho)}
                 </p>
                 <div className="acoes-carrinho">
                   <button
                     type="button"
                     className="btn-carrinho"
-                    onClick={() => setCarrinho([])}
+                    onClick={() => {
+                      setCarrinho([]);
+                      setPedidoStatus("Carrinho esvaziado.");
+                    }}
                   >
                     Esvaziar
                   </button>
                   <button
                     type="button"
                     className="btn-primario"
-                    onClick={finalizarPedidoDemo}
+                    onClick={finalizarPedido}
+                    disabled={pedidoSaving}
+                    aria-describedby="pedido-status"
                   >
-                    Registrar pedido de teste
+                    {pedidoSaving
+                      ? "Registrando no Supabase..."
+                      : "Registrar pedido no Supabase"}
                   </button>
+                  <p
+                    id="pedido-status"
+                    className="aviso-sucesso"
+                    role="status"
+                    aria-live="polite"
+                  >
+                    {pedidoStatus}
+                  </p>
                 </div>
               </>
             )}

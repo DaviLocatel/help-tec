@@ -8,10 +8,10 @@ export default function Hero({ onIrPara }) {
     <section className="hero" id="inicio">
       <div className="hero-texto">
         <span className="tag-destaque">Bem-vindo</span>
-        <h1>Tecnologia de Alta Performance &amp; Suporte Demonstrativo</h1>
+        <h1>Tecnologia de Alta Performance &amp; Suporte Especializado</h1>
         <p>
           Explore o catálogo de hardware, conheça quem desenvolveu o projeto e
-          tire dúvidas locais com a Celeste demonstrativa.
+          tire dúvidas com a Celeste.
         </p>
         <div className="acoes-linha">
           <a

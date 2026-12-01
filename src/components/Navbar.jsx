@@ -128,7 +128,7 @@ export default function Navbar({
             </div>
             <button
               type="button"
-              className="btn-entrar"
+              className="link-login-nav"
               onClick={usuario ? onSair : onAbrirAuth}
               disabled={authLoading}
             >
